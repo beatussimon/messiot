@@ -1,6 +1,7 @@
 from rest_framework import viewsets, permissions
 from .models import DeviceType, Device, Telemetry
 from .serializers import DeviceTypeSerializer, DeviceSerializer, TelemetrySerializer
+from users.permissions import HasRolePermission  # import it
 
 # ---- DeviceType ----
 class DeviceTypeViewSet(viewsets.ModelViewSet):
@@ -10,17 +11,37 @@ class DeviceTypeViewSet(viewsets.ModelViewSet):
 
 
 # ---- Device ----
+
 class DeviceViewSet(viewsets.ModelViewSet):
     queryset = Device.objects.all()
     serializer_class = DeviceSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [HasRolePermission]  # use custom RBAC
+
+    # Set required permission per action
+    action_permissions = {
+        'list': 'view_device',
+        'retrieve': 'view_device',
+        'create': 'create_device',
+        'update': 'update_device',
+        'partial_update': 'update_device',
+        'destroy': 'delete_device',
+    }
 
     def get_queryset(self):
-        # Optional: users see only their own devices unless staff
         user = self.request.user
         if user.is_staff:
             return Device.objects.all()
         return Device.objects.filter(owner=user)
+
+    def get_permissions(self):
+        """
+        Dynamically set permission_codename based on action.
+        """
+        for permission in self.permission_classes:
+            if hasattr(permission, 'permission_codename'):
+                permission.permission_codename = self.action_permissions.get(self.action)
+        return [p() for p in self.permission_classes]
+
 
 
 # ---- Telemetry ----

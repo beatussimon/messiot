@@ -6,8 +6,7 @@ from users.serializers import UserSerializer, RoleSerializer, UserRoleSerializer
 class UserViewSet(viewsets.ModelViewSet):
     queryset = User.objects.all()
     serializer_class = UserSerializer
-    permission_classes = [permissions.IsAuthenticated]
-
+    permission_classes = [permissions.IsAdminUser]  # only admins manage users
     def get_queryset(self):
         user = self.request.user
         if user.is_staff:

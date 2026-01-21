@@ -5,9 +5,18 @@ class User(AbstractUser):
     is_api_user = models.BooleanField(default=False)
     # Additional fields for future extensions
 
+class Permission(models.Model):
+    codename = models.CharField(max_length=50, unique=True)  # e.g., "create_device"
+    description = models.TextField(blank=True)
+
+    def __str__(self):
+        return self.codename
+
+# Update Role model
 class Role(models.Model):
     name = models.CharField(max_length=50, unique=True)
     description = models.TextField(blank=True)
+    permissions = models.ManyToManyField(Permission, related_name='roles', blank=True)  # new line
 
     def __str__(self):
         return self.name
