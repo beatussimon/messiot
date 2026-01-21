@@ -7,15 +7,14 @@ from users.permissions import HasRolePermission  # import it
 class DeviceTypeViewSet(viewsets.ModelViewSet):
     queryset = DeviceType.objects.all()
     serializer_class = DeviceTypeSerializer
-    permission_classes = [permissions.IsAuthenticated]
-
+    permission_classes = [permissions.IsAuthenticated, HasRolePermission]
 
 # ---- Device ----
 
 class DeviceViewSet(viewsets.ModelViewSet):
     queryset = Device.objects.all()
     serializer_class = DeviceSerializer
-    permission_classes = [HasRolePermission]  # use custom RBAC
+    permission_classes = [permissions.IsAuthenticated, HasRolePermission]
 
     # Set required permission per action
     action_permissions = {
@@ -48,7 +47,8 @@ class DeviceViewSet(viewsets.ModelViewSet):
 class TelemetryViewSet(viewsets.ModelViewSet):
     queryset = Telemetry.objects.all()
     serializer_class = TelemetrySerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, HasRolePermission]
+
 
     def get_queryset(self):
         # Optional: filter telemetry by devices owned by user
