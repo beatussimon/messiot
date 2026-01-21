@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     'users',
     'rest_framework',
     'rest_framework.authtoken',
+    'devices',
 ]
 
 MIDDLEWARE = [
@@ -125,4 +126,4 @@ REST_FRAMEWORK = {
     ]
 }
 
-AUTH_USER_MODEL = 'users.RbacUser'
+AUTH_USER_MODEL = 'users.User'
