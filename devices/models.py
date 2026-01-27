@@ -17,7 +17,7 @@ class Device(models.Model):
         related_name='devices'
     )
     device_type = models.ForeignKey(DeviceType, on_delete=models.SET_NULL, null=True)
-    serial_number = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    serial_number = models.CharField(max_length=255, unique=True, editable=True, help_text="Device identifier (UUID or string)")
     firmware_version = models.CharField(max_length=50, blank=True)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)

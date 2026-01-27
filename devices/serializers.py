@@ -8,8 +8,7 @@ class DeviceTypeSerializer(serializers.ModelSerializer):
 
 
 class DeviceSerializer(serializers.ModelSerializer):
-    owner_username = serializers.ReadOnlyField(source='owner.username')  # optional, for display
-    device_type = DeviceTypeSerializer(read_only=True)                   # nested serializer
+    owner_username = serializers.ReadOnlyField(source='owner.username')
 
     class Meta:
         model = Device
@@ -26,7 +25,7 @@ class DeviceSerializer(serializers.ModelSerializer):
 
 
 class TelemetrySerializer(serializers.ModelSerializer):
-    device_serial = serializers.ReadOnlyField(source='device.serial_number')  # for convenience
+    device_serial = serializers.ReadOnlyField(source='device.serial_number')
 
     class Meta:
         model = Telemetry

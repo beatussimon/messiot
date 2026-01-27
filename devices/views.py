@@ -2,6 +2,11 @@ from rest_framework import viewsets, permissions
 from .models import DeviceType, Device, Telemetry
 from .serializers import DeviceTypeSerializer, DeviceSerializer, TelemetrySerializer
 from users.permissions import HasRolePermission  # import it
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+from django.views.decorators.csrf import csrf_exempt
+from django.http import JsonResponse
+from devices.models import Telemetry
 
 # ---- DeviceType ----
 class DeviceTypeViewSet(viewsets.ModelViewSet):
@@ -56,3 +61,33 @@ class TelemetryViewSet(viewsets.ModelViewSet):
         if user.is_staff:
             return Telemetry.objects.all()
         return Telemetry.objects.filter(device__owner=user)
+    
+
+from django.shortcuts import render
+
+def dashboard(request):
+    return render(request, 'devices/index.html')
+
+
+@csrf_exempt
+def latest_telemetry(request):
+    """
+    Returns the latest telemetry for all devices.
+    Safe against invalid UUIDs or missing devices.
+    """
+    data = []
+    telemetry_qs = Telemetry.objects.select_related('device').order_by('-timestamp')[:50]
+
+    for t in telemetry_qs:
+        try:
+            data.append({
+                'device': str(t.device.serial_number),
+                'timestamp': t.timestamp.isoformat(),
+                'distanceA': t.data.get('distanceA', None),
+                'distanceB': t.data.get('distanceB', None),
+                'count': t.data.get('count', None),
+            })
+        except Exception as e:
+            print(f"Skipping telemetry id={t.id}: {e}")
+
+    return JsonResponse(data, safe=False)

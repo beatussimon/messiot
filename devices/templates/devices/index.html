@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cow Counter</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f172a; color: #f1f5f9; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 60px 20px; text-align: center; }
+        .header { margin-bottom: 80px; }
+        .header h1 { font-size: 3em; font-weight: 700; margin-bottom: 10px; }
+        .status { font-size: 0.9em; color: #10b981; }
+        .count-display { font-size: 6em; font-weight: 700; color: #0ea5e9; margin: 40px 0; }
+        .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 30px; margin-top: 60px; }
+        .metric { background: #1e293b; padding: 30px; border-radius: 8px; border: 1px solid #334155; }
+        .metric-label { font-size: 0.85em; color: #cbd5e1; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px; }
+        .metric-value { font-size: 2.5em; font-weight: 700; }
+        .live { display: inline-block; width: 12px; height: 12px; background: #10b981; border-radius: 50%; margin-right: 8px; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        @media (max-width: 640px) {
+            .header h1 { font-size: 2em; }
+            .count-display { font-size: 4em; }
+            .metrics { gap: 15px; }
+            .metric { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const Dashboard = () => {
+            const [count, setCount] = useState(0);
+            const [distA, setDistA] = useState(0);
+            const [distB, setDistB] = useState(0);
+            const [points, setPoints] = useState(0);
+
+            useEffect(() => {
+                const fetch = async () => {
+                    try {
+                        const res = await fetch('/api/devices/latest/');
+                        const data = await res.json();
+                        if (data.length > 0) {
+                            const latest = data[data.length - 1];
+                            setCount(latest.count || 0);
+                            setDistA((parseFloat(latest.distanceA) || 0).toFixed(1));
+                            setDistB((parseFloat(latest.distanceB) || 0).toFixed(1));
+                            setPoints(data.length);
+                        }
+                    } catch (e) {
+                        console.error(e);
+                    }
+                };
+                fetch();
+                const interval = setInterval(fetch, 2000);
+                return () => clearInterval(interval);
+            }, []);
+
+            return (
+                <div className="container">
+                    <div className="header">
+                        <h1>Cow Counter</h1>
+                        <p className="status"><span className="live"></span>Live</p>
+                    </div>
+
+                    <div className="count-display">{count}</div>
+
+                    <div className="metrics">
+                        <div className="metric">
+                            <div className="metric-label">Sensor A</div>
+                            <div className="metric-value">{distA} cm</div>
+                        </div>
+                        <div className="metric">
+                            <div className="metric-label">Sensor B</div>
+                            <div className="metric-value">{distB} cm</div>
+                        </div>
+                        <div className="metric">
+                            <div className="metric-label">Data Points</div>
+                            <div className="metric-value">{points}</div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<Dashboard />);
+    </script>
+</body>
+</html>
