@@ -9,16 +9,16 @@
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f172a; color: #f1f5f9; }
+
         .container { max-width: 1200px; margin: 0 auto; padding: 60px 20px; text-align: center; }
         .header { margin-bottom: 80px; }
         .header h1 { font-size: 3em; font-weight: 700; margin-bottom: 10px; }
         .status { font-size: 0.9em; color: #10b981; }
-        .count-display { font-size: 6em; font-weight: 700; color: #0ea5e9; margin: 40px 0; }
+        .status.error { color: #ef4444; }
+        .status.waiting { color: #f59e0b; }
+        .count-display { font-size: 6em; font-weight: 700; margin: 40px 0; }
         .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 30px; margin-top: 60px; }
-        .metric { background: #1e293b; padding: 30px; border-radius: 8px; border: 1px solid #334155; }
-        .metric-label { font-size: 0.85em; color: #cbd5e1; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px; }
-        .metric-value { font-size: 2.5em; font-weight: 700; }
+        .metric {padding: 30px; border-radius: 8px; border: 1px solid #334155; }        .metric-value { font-size: 2.5em; font-weight: 700; }
         .live { display: inline-block; width: 12px; height: 12px; background: #10b981; border-radius: 50%; margin-right: 8px; animation: pulse 2s infinite; }
         @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
         @media (max-width: 640px) {
@@ -29,7 +29,7 @@
         }
     </style>
 </head>
-<body>
+<body>c
     <div id="root"></div>
     <script type="text/babel">
         const { useState, useEffect } = React;
@@ -39,25 +39,49 @@
             const [distA, setDistA] = useState(0);
             const [distB, setDistB] = useState(0);
             const [points, setPoints] = useState(0);
+            const [status, setStatus] = useState('waiting');
+            const [error, setError] = useState(null);
 
             useEffect(() => {
-                const fetch = async () => {
+                const fetchData = async () => {
                     try {
-                        const res = await fetch('/api/devices/latest/');
-                        const data = await res.json();
-                        if (data.length > 0) {
-                            const latest = data[data.length - 1];
-                            setCount(latest.count || 0);
-                            setDistA((parseFloat(latest.distanceA) || 0).toFixed(1));
-                            setDistB((parseFloat(latest.distanceB) || 0).toFixed(1));
+                        // FIXED: Use the correct API endpoint
+                        const res = await fetch('/api/devices/telemetry/?ordering=-timestamp&limit=50');
+                        
+                        if (!res.ok) {
+                            throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+                        }
+                        
+                        const response = await res.json();
+                        
+                        // API returns paginated results
+                        const data = response.results || response;
+                        
+                        if (data && data.length > 0) {
+                            // Get the most recent telemetry (first item due to ordering=-timestamp)
+                            const latest = data[0];
+                            
+                            setCount(latest.data?.count || 0);
+                            setDistA((parseFloat(latest.data?.distanceA) || 0).toFixed(1));
+                            setDistB((parseFloat(latest.data?.distanceB) || 0).toFixed(1));
                             setPoints(data.length);
+                            setStatus('live');
+                            setError(null);
+                            
+                            console.log('Latest telemetry:', latest);
+                        } else {
+                            setStatus('waiting');
+                            setError('No telemetry data available yet');
                         }
                     } catch (e) {
-                        console.error(e);
+                        console.error('Fetch error:', e);
+                        setStatus('error');
+                        setError(e.message);
                     }
                 };
-                fetch();
-                const interval = setInterval(fetch, 2000);
+                
+                fetchData();
+                const interval = setInterval(fetchData, 2000);
                 return () => clearInterval(interval);
             }, []);
 
@@ -65,7 +89,12 @@
                 <div className="container">
                     <div className="header">
                         <h1>Cow Counter</h1>
-                        <p className="status"><span className="live"></span>Live</p>
+                        <p className={`status ${status}`}>
+                            <span className="live"></span>
+                            {status === 'live' ? 'Live' : 
+                             status === 'error' ? `Error: ${error}` : 
+                             'Waiting for data...'}
+                        </p>
                     </div>
 
                     <div className="count-display">{count}</div>
